@@ -3,6 +3,7 @@ import { Dices, Download, Flame, LoaderCircle, X } from 'lucide-react'
 import { fetchAlbumTracks, type Album, type Track } from '@/entities/album'
 import { PROMO_BACKGROUNDS, promoFileName, renderPromoImages, type PromoOptions } from '../lib/renderPromoImage'
 import { FILM_STYLES, randomFilmSeed, type FilmStyle } from '../lib/shrinkWrap'
+import { InstagramPublishPanel } from './InstagramPublishPanel'
 import styles from './PromoImageButton.module.css'
 
 // 휴대폰에선 공유 시트로 여러 장을 한 번에 넘겨 인스타그램 캐러셀로 바로 올리고, 데스크톱에선 파일로 내려받는다.
@@ -33,7 +34,16 @@ interface Preview {
   url: string
 }
 
-export function PromoImageButton({ album, options }: { album: Album; options?: PromoOptions }) {
+export function PromoImageButton({
+  album,
+  options,
+  label,
+}: {
+  album: Album
+  options?: PromoOptions
+  // 있으면 앨범아트 위에 얹는 아이콘 대신 이 글자의 버튼으로 그린다.
+  label?: string
+}) {
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
   const [previews, setPreviews] = useState<Preview[] | null>(null)
@@ -45,7 +55,7 @@ export function PromoImageButton({ album, options }: { album: Album; options?: P
   const filmSeed = useRef(0)
   const [rendering, setRendering] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
-  const tracks = useRef<Track[] | null>(null)
+  const [tracks, setTracks] = useState<Track[] | null>(null)
   // 옵션을 연달아 바꾸면 늦게 끝난 이전 렌더가 화면을 덮어쓰지 않게 마지막 요청만 반영한다.
   const latest = useRef(0)
 
@@ -60,8 +70,9 @@ export function PromoImageButton({ album, options }: { album: Album; options?: P
 
   const render = async (bgId: string | null, filmStyle: FilmStyle | null) => {
     const req = ++latest.current
-    tracks.current ??= await fetchAlbumTracks(album.id)
-    const blobs = await renderPromoImages(album, tracks.current, {
+    const list = tracks ?? (await fetchAlbumTracks(album.id))
+    if (!tracks) setTracks(list)
+    const blobs = await renderPromoImages(album, list, {
       ...options,
       background: PROMO_BACKGROUNDS.find((b) => b.id === bgId)?.rgb,
       film: filmStyle ?? undefined,
@@ -138,13 +149,14 @@ export function PromoImageButton({ album, options }: { album: Album; options?: P
     <>
       <button
         type="button"
-        className={styles.btn}
+        className={label ? styles.textBtn : styles.btn}
         onClick={open}
         disabled={busy || !album.image_url}
-        aria-label="홍보 이미지 미리보기"
+        aria-label={label ? undefined : '홍보 이미지 미리보기'}
         title="홍보 이미지 미리보기"
       >
         {busy ? <LoaderCircle size={16} className={styles.spin} /> : <Flame size={16} strokeWidth={2.2} />}
+        {label}
       </button>
 
       <dialog
@@ -232,6 +244,13 @@ export function PromoImageButton({ album, options }: { album: Album; options?: P
               {saving ? <LoaderCircle size={16} className={styles.spin} /> : <Download size={16} strokeWidth={2.4} />}
               다운로드
             </button>
+            <InstagramPublishPanel
+              album={album}
+              tracks={tracks ?? []}
+              anniversaryYears={options?.anniversaryYears}
+              images={previews.map((p) => p.file)}
+              busy={rendering}
+            />
           </div>
         )}
       </dialog>

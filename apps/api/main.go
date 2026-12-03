@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -25,6 +26,10 @@ type server struct {
 	// 이메일 로그인 실패 횟수. 이메일 기준과 IP 기준을 따로 센다.
 	loginEmailFails *windowLimiter
 	loginIPFails    *windowLimiter
+	// 인스타그램 게시(instagram.go). ig는 설정이 없으면 nil이다.
+	ig      *instagramClient
+	igMedia *igMediaStore
+	igBusy  sync.Mutex
 }
 
 func main() {
@@ -66,6 +71,8 @@ func main() {
 		codeLimiter:     newWindowLimiter(emailCodeIPLimit, emailCodeIPWindow),
 		loginEmailFails: newWindowLimiter(loginFailEmailLimit, loginFailWindow),
 		loginIPFails:    newWindowLimiter(loginFailIPLimit, loginFailWindow),
+		ig:              newInstagramClient(),
+		igMedia:         newIGMediaStore(),
 	}
 	if err := s.ensureAuthSchema(ctx); err != nil {
 		log.Fatalf("auth schema: %v", err)
@@ -165,6 +172,7 @@ func main() {
 	mux.HandleFunc("PUT /artists/{id}/aliases", s.requireAdmin(s.updateArtistAliases))
 	mux.HandleFunc("PUT /artists/{id}/display-name", s.requireAdmin(s.updateArtistDisplayName))
 	mux.HandleFunc("PUT /artists/{id}/releases-watch", s.requireAdmin(s.updateArtistReleasesWatch))
+	mux.HandleFunc("PUT /artists/{id}/instagram", s.requireAdmin(s.updateArtistInstagram))
 	mux.HandleFunc("GET /artists/{id}/awards", s.listAwards("artist_id"))
 	mux.HandleFunc("POST /artists/{id}/awards", s.requireAdmin(s.addAward("artist_id")))
 	mux.HandleFunc("DELETE /awards/{id}", s.requireAdmin(s.deleteAward))
@@ -185,6 +193,11 @@ func main() {
 	mux.HandleFunc("DELETE /admin/not-hiphop/{id}", s.requireAdmin(s.adminClearFlags(tblNotHiphop)))
 	mux.HandleFunc("GET /admin/rename-requests", s.requireAdmin(s.adminListFlagged(tblRename)))
 	mux.HandleFunc("DELETE /admin/rename-requests/{id}", s.requireAdmin(s.adminClearFlags(tblRename)))
+
+	// 인스타그램 게시. media는 인스타그램 서버가 이미지를 가져가는 주소라 로그인 없이 연다.
+	mux.HandleFunc("GET /admin/instagram/posts", s.requireAdmin(s.adminListInstagramPosts))
+	mux.HandleFunc("POST /admin/instagram/posts", s.requireAdmin(s.adminPublishInstagram))
+	mux.HandleFunc("GET /instagram/media/{name}", s.getInstagramMedia)
 
 	// Admin crawling — Spotify search + pull a picked artist's albums (or a single
 	// picked album) into the DB
@@ -487,6 +500,19 @@ func (s *server) ensureAuthSchema(ctx context.Context) error {
 			reviewed_at TIMESTAMPTZ
 		);
 		CREATE INDEX IF NOT EXISTS idx_artist_claims_status ON artist_claims(status, created_at);
+
+		-- 인스타그램 게시(instagram.go). 아이디는 관리자가 넣고 크롤러는 건드리지 않는다.
+		ALTER TABLE IF EXISTS artists ADD COLUMN IF NOT EXISTS instagram_username TEXT;
+		-- 올린 글은 앨범을 지워도 인스타그램에 남으므로 albums FK를 걸지 않는다.
+		CREATE TABLE IF NOT EXISTS instagram_posts (
+			id BIGSERIAL PRIMARY KEY,
+			album_id TEXT NOT NULL,
+			kind TEXT NOT NULL CHECK (kind IN ('new','anniversary')),
+			media_id TEXT NOT NULL,
+			permalink TEXT NOT NULL DEFAULT '',
+			caption TEXT NOT NULL DEFAULT '',
+			created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+		);
 
 		-- Denormalized aggregates on albums. The list query sorts by these, so as
 		-- correlated subqueries they were computed for every matching row before

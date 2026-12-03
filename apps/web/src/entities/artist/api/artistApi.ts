@@ -26,6 +26,11 @@ export function updateArtistReleasesWatch(id: string, watch: boolean): Promise<v
   return apiPut<void>(`/artists/${encodeURIComponent(id)}/releases-watch`, { watch })
 }
 
+// Admin: 인스타그램 아이디만 교체. "@name"이나 프로필 주소를 넣어도 서버가 아이디만 남기고, 빈 문자열이면 지운다.
+export function updateArtistInstagram(id: string, username: string): Promise<{ instagram_username: string | null }> {
+  return apiPut<{ instagram_username: string | null }>(`/artists/${encodeURIComponent(id)}/instagram`, { username })
+}
+
 export type DeleteMode = 'soft' | 'hard'
 
 // Admin: 'soft' keeps the artist and deletes only the albums they are the sole

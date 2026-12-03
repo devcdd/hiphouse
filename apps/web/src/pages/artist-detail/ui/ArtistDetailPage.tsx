@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom'
-import { useArtist } from '@/entities/artist'
+import { InstagramHandleField, useArtist } from '@/entities/artist'
 import { useAuth } from '@/entities/session'
 import { AlbumFeed } from '@/widgets/album-feed'
 import { FollowButton } from '@/features/follow-artist'
@@ -49,6 +49,7 @@ export function ArtistDetailPage() {
             displayName={artist.display_name}
           />
           <WatchReleasesButton artistId={artist.id} watching={artist.releases_watch} />
+          <InstagramHandleField artistId={artist.id} username={artist.instagram_username} />
         </div>
       )}
 

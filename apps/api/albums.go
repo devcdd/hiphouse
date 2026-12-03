@@ -36,6 +36,8 @@ type AlbumArtist struct {
 	ImageURL    *string  `json:"image_url"`
 	Genres      []string `json:"genres"`
 	SpotifyURL  *string  `json:"spotify_url"`
+	// 인스타그램 게시 창이 앨범의 아티스트를 태그할 때 쓴다.
+	InstagramUsername *string `json:"instagram_username"`
 }
 
 type Album struct {
@@ -102,7 +104,7 @@ const albumSelectCols = albumCols + `,
 	), '[]'::json) AS awards,
 	deleted_at::text AS deleted_at,
 	COALESCE((
-		SELECT json_agg(json_build_object('id', ar.id, 'name', ar.name, 'display_name', ar.display_name, 'image_url', ar.image_url, 'genres', ar.genres, 'spotify_url', ar.spotify_url) ORDER BY aa.position)
+		SELECT json_agg(json_build_object('id', ar.id, 'name', ar.name, 'display_name', ar.display_name, 'image_url', ar.image_url, 'genres', ar.genres, 'spotify_url', ar.spotify_url, 'instagram_username', ar.instagram_username) ORDER BY aa.position)
 		FROM album_artists aa JOIN artists ar ON ar.id = aa.artist_id
 		WHERE aa.album_id = albums.id
 	), '[]'::json) AS artists`

@@ -6,6 +6,7 @@ export interface AlbumArtist {
   image_url: string | null
   genres: string[] | null
   spotify_url: string | null
+  instagram_username: string | null
 }
 
 // Mirrors the Go `Track` struct (apps/api/tracks.go).

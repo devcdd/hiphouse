@@ -1,0 +1,80 @@
+.form {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 150px;
+  padding-left: 12px;
+  border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+  border-radius: 999px;
+  background: var(--bg);
+}
+
+.field:focus-within {
+  border-color: var(--fg);
+}
+
+.at {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  width: 150px;
+  padding: 8px 12px 8px 2px;
+  border: none;
+  background: none;
+  color: var(--fg);
+  font-size: 0.85rem;
+}
+
+.input:focus {
+  outline: none;
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.open:hover {
+  color: var(--fg);
+}
+
+.save {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.save:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.error {
+  flex-basis: 100%;
+  color: #e5484d;
+  font-size: 0.8rem;
+}

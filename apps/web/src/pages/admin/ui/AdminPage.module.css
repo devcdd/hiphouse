@@ -968,3 +968,42 @@
   opacity: 0.45;
   cursor: default;
 }
+
+/* --- 인스타 게시 --- */
+
+.igItem {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.igActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.igNote,
+.igPosted {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.igPosted {
+  margin-left: auto;
+  color: var(--fg);
+}
+
+/* 아이디 입력칸이 남는 폭을 쓰고, 좁은 화면에서는 이름 아래 줄로 내려간다. */
+.igRow {
+  flex-wrap: wrap;
+}
+
+.igRow > form {
+  flex: 1 1 260px;
+  max-width: 440px;
+}
+

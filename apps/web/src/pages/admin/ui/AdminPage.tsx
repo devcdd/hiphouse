@@ -12,16 +12,29 @@ import { ReportsTab } from './ReportsTab'
 import { RenameRequestsTab } from './RenameRequestsTab'
 import { UsersTab } from './UsersTab'
 import { ArtistClaimsTab } from './ArtistClaimsTab'
+import { InstagramTab } from './InstagramTab'
 import 'swiper/css'
 import 'swiper/css/free-mode'
 import 'swiper/css/mousewheel'
 import styles from './AdminPage.module.css'
 import { useDocumentTitle } from '@/shared/lib/useDocumentTitle'
 
-type Tab = 'deleted' | 'aliases' | 'crawl' | 'tracks' | 'releases' | 'stats' | 'reports' | 'rename' | 'users' | 'claims'
+type Tab =
+  | 'deleted'
+  | 'aliases'
+  | 'crawl'
+  | 'tracks'
+  | 'releases'
+  | 'instagram'
+  | 'stats'
+  | 'reports'
+  | 'rename'
+  | 'users'
+  | 'claims'
 const TABS: { key: Tab; label: string }[] = [
   { key: 'crawl', label: '크롤링' },
   { key: 'releases', label: '신보 체크' },
+  { key: 'instagram', label: '인스타 게시' },
   { key: 'tracks', label: '트랙 동기화' },
   { key: 'aliases', label: '연관검색어' },
   { key: 'deleted', label: '삭제된 앨범' },
@@ -83,6 +96,8 @@ export function AdminPage() {
         <CrawlTab />
       ) : tab === 'releases' ? (
         <ReleasesTab />
+      ) : tab === 'instagram' ? (
+        <InstagramTab />
       ) : tab === 'tracks' ? (
         <TracksTab />
       ) : tab === 'deleted' ? (

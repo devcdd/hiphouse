@@ -25,6 +25,27 @@
   opacity: 0.6;
 }
 
+/* 관리자 탭처럼 카드 밖에 놓는 글자 버튼 */
+.textBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.textBtn:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
 .spin {
   animation: spin 0.8s linear infinite;
 }

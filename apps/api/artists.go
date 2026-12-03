@@ -30,15 +30,18 @@ type Artist struct {
 	ReleasesWatch bool `json:"releases_watch" db:"releases_watch"`
 	// 서비스 내부 팔로워 수 — follows 집계. Read-only output column.
 	FollowerCount int `json:"follower_count" db:"follower_count"`
+	// 인스타그램 게시의 사람 태그와 멘션에 쓴다. 값은 updateArtistInstagram만 넣는다.
+	InstagramUsername *string `json:"instagram_username" db:"instagram_username"`
 }
 
 const artistCols = "id,name,display_name,image_url,genres,spotify_url,aliases,followers,releases_watch"
 
 // artistSelectCols is artistCols plus the computed follower count; every artist
 // read uses it, while artistCols alone stays valid as an INSERT column list.
+// instagram_username도 여기에만 둔다. createArtist의 INSERT에 들어가면 전체 교체 요청이 아이디를 지운다.
 // The subquery alias is fl (not f) so it survives inside listFollows' join.
 const artistSelectCols = artistCols +
-	",(SELECT COUNT(*) FROM follows fl WHERE fl.artist_id=artists.id)::int AS follower_count"
+	",(SELECT COUNT(*) FROM follows fl WHERE fl.artist_id=artists.id)::int AS follower_count,instagram_username"
 
 // buildArtistListQuery is pure so it can be unit-tested without a DB.
 // q matches the artist name, the 한글 표시 이름, OR any admin-curated alias
@@ -429,7 +432,10 @@ func (s *server) mergeArtists(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if _, err := tx.Exec(r.Context(), "UPDATE artists SET aliases=$2 WHERE id=$1", body.MasterID, aliases); err != nil {
+	// master에 인스타그램 아이디가 없으면 합쳐지는 쪽 것을 물려받는다.
+	if _, err := tx.Exec(r.Context(), `UPDATE artists SET aliases=$2, instagram_username=COALESCE(instagram_username,
+		(SELECT instagram_username FROM artists WHERE id = ANY($3) AND instagram_username IS NOT NULL ORDER BY id LIMIT 1))
+		WHERE id=$1`, body.MasterID, aliases, merged); err != nil {
 		writeErr(w, 500, err.Error())
 		return
 	}

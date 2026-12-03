@@ -83,4 +83,8 @@ export const apiPut = <T,>(path: string, body?: unknown): Promise<T> =>
 export const apiPutBlob = <T,>(path: string, blob: Blob): Promise<T> =>
   request<T>(API_BASE + path, { method: 'PUT', headers: { 'Content-Type': blob.type }, body: blob })
 
+// 파일을 실어 보낸다. Content-Type은 브라우저가 boundary와 함께 붙여야 해서 지정하지 않는다.
+export const apiPostForm = <T,>(path: string, form: FormData): Promise<T> =>
+  request<T>(API_BASE + path, { method: 'POST', body: form })
+
 export const apiDelete =<T,>(path: string): Promise<T> => request<T>(API_BASE + path, { method: 'DELETE' })

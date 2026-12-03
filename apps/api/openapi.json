@@ -953,6 +953,90 @@
           "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
+    },
+    "/artists/{id}/instagram": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "put": {
+        "tags": ["artists"],
+        "summary": "인스타그램 아이디만 교체 (관리자 전용)",
+        "description": "인스타그램 게시의 사람 태그와 문구 멘션에 쓴다. @아이디나 프로필 주소를 보내도 아이디만 남기고, 빈 문자열이면 지운다.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username"],
+                "properties": {
+                  "username": { "type": "string", "example": "hiphouse.kr" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "저장된 값", "content": { "application/json": { "schema": { "type": "object", "properties": { "instagram_username": { "type": "string", "nullable": true } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/admin/instagram/posts": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "인스타그램 게시 기록 (관리자 전용)",
+        "description": "최근 500건을 최신순으로 준다. configured는 서버에 INSTAGRAM_USER_ID와 INSTAGRAM_ACCESS_TOKEN이 있는지다.",
+        "responses": {
+          "200": { "description": "게시 기록", "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "configured": { "type": "boolean" },
+            "posts": { "type": "array", "items": { "$ref": "#/components/schemas/InstagramPost" } }
+          } } } } }
+        }
+      },
+      "post": {
+        "tags": ["admin"],
+        "summary": "인스타그램에 게시 (관리자 전용)",
+        "description": "실제 계정에 바로 올라간다. image가 한 장이면 단일 게시물, 여러 장이면 보낸 순서대로 캐러셀이 된다. tag는 첫 장에 붙는 사람 태그다. 이미지는 JPEG만, 1~10장, 한 장 8MB 이하, 합쳐 20MB 이하, 비율 4:5~1.91:1. 인스타그램이 이미지를 서버의 공개 주소에서 가져가므로 로컬 서버에서는 게시할 수 없다.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["album_id", "kind", "image"],
+                "properties": {
+                  "album_id": { "type": "string" },
+                  "kind": { "type": "string", "enum": ["new", "anniversary"] },
+                  "caption": { "type": "string", "maxLength": 2200 },
+                  "tag": { "type": "array", "items": { "type": "string" }, "description": "사람 태그할 인스타그램 아이디, 20명까지" },
+                  "image": { "type": "array", "items": { "type": "string", "format": "binary" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "게시됨", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InstagramPost" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "description": "다른 게시가 진행 중" },
+          "413": { "description": "이미지 용량 초과" },
+          "502": { "description": "인스타그램이 거절함. error에 사유가 그대로 담긴다 (태그할 수 없는 계정, 이미지를 가져가지 못함 등)" },
+          "503": { "description": "게시 설정 없음" }
+        }
+      }
+    },
+    "/instagram/media/{name}": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "게시 중인 이미지 (인스타그램 서버용)",
+        "description": "게시가 진행되는 동안에만 있는 주소다. 이름은 추측할 수 없는 값이고, 게시가 끝나면 404가 된다.",
+        "parameters": [{ "name": "name", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "이미지 바이트", "content": { "image/jpeg": {} } },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
     }
   },
   "components": {
@@ -1000,7 +1084,19 @@
           "aliases": { "type": "array", "items": { "type": "string" }, "nullable": true, "description": "연관검색어 — 관리자가 등록한 검색 키워드 (예: 영문명의 한글 표기). 검색 시 name과 함께 매칭됨" },
           "followers": { "type": "integer", "nullable": true, "description": "Spotify 팔로워 수 — 크롤러/enrich가 채움 (아직 수집 전이면 null). 화면 표시용이 아니라 관리자 enrich 판단용" },
           "releases_watch": { "type": "boolean", "description": "신보 감시 대상 여부 — 신보 체크가 이 플래그 켜진 아티스트만 확인. 관리자 토글 소유" },
-          "follower_count": { "type": "integer", "description": "서비스 내부 팔로워 수 — follows 테이블 집계" }
+          "follower_count": { "type": "integer", "description": "서비스 내부 팔로워 수 — follows 테이블 집계" },
+          "instagram_username": { "type": "string", "nullable": true, "description": "인스타그램 아이디. 관리자가 넣고 게시할 때 사람 태그와 멘션에 쓴다" }
+        }
+      },
+      "InstagramPost": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "album_id": { "type": "string" },
+          "kind": { "type": "string", "enum": ["new", "anniversary"], "description": "new = 신보, anniversary = 발매 기념일" },
+          "media_id": { "type": "string" },
+          "permalink": { "type": "string", "description": "게시 직후 조회에 실패하면 빈 문자열" },
+          "created_at": { "type": "string", "format": "date-time" }
         }
       },
       "Track": {
