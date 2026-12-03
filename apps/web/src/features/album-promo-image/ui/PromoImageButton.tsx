@@ -167,7 +167,7 @@ export function PromoImageButton({
           <div className={styles.sheet}>
             <div className={styles.head}>
               <p className={styles.title}>
-                {displayName(album)} - {album.artists.map(displayName).join(', ')}
+                {album.artists.map(displayName).join(', ')} - {displayName(album)}
               </p>
               <button type="button" className={styles.close} onClick={close} aria-label="닫기">
                 <X size={18} strokeWidth={2.4} />
