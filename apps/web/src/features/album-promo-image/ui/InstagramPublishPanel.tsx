@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LoaderCircle, RotateCcw, Send } from 'lucide-react'
-import type { Album, Track } from '@/entities/album'
+import type { Album } from '@/entities/album'
 import { InstagramHandleField } from '@/entities/artist'
 import { displayName } from '@/shared/lib/displayName'
 import { useToast } from '@/shared/ui/toast'
@@ -24,13 +24,11 @@ function handlesOf(album: Album): Record<string, string | null> {
 // 문구와 태그할 계정을 이 자리에서 확인하고 고칠 수 있게 한다.
 export function InstagramPublishPanel({
   album,
-  tracks,
   anniversaryYears,
   images,
   busy,
 }: {
   album: Album
-  tracks: Track[]
   anniversaryYears?: number
   images: Blob[]
   busy: boolean // 이미지를 다시 그리는 중
@@ -46,9 +44,9 @@ export function InstagramPublishPanel({
   const tags = album.artists.map((a) => handles[a.id]).filter((h): h is string => !!h)
 
   const suggested = useMemo(
-    () => announcementText(album, tracks, { anniversaryYears, mentions: tags }),
+    () => announcementText(album, tags),
     // tags는 매번 새 배열이라 내용으로 비교한다.
-    [album, tracks, anniversaryYears, tags.join(' ')],
+    [album, tags.join(' ')],
   )
   // 손대기 전에는 아이디를 고칠 때마다 멘션이 따라 바뀌어야 해서, 직접 고친 문구만 따로 든다.
   const [draft, setDraft] = useState<string | null>(null)

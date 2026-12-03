@@ -55,7 +55,7 @@ export function PromoImageButton({
   const filmSeed = useRef(0)
   const [rendering, setRendering] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
-  const [tracks, setTracks] = useState<Track[] | null>(null)
+  const tracks = useRef<Track[] | null>(null)
   // 옵션을 연달아 바꾸면 늦게 끝난 이전 렌더가 화면을 덮어쓰지 않게 마지막 요청만 반영한다.
   const latest = useRef(0)
 
@@ -70,9 +70,8 @@ export function PromoImageButton({
 
   const render = async (bgId: string | null, filmStyle: FilmStyle | null) => {
     const req = ++latest.current
-    const list = tracks ?? (await fetchAlbumTracks(album.id))
-    if (!tracks) setTracks(list)
-    const blobs = await renderPromoImages(album, list, {
+    tracks.current ??= await fetchAlbumTracks(album.id)
+    const blobs = await renderPromoImages(album, tracks.current, {
       ...options,
       background: PROMO_BACKGROUNDS.find((b) => b.id === bgId)?.rgb,
       film: filmStyle ?? undefined,
@@ -246,7 +245,6 @@ export function PromoImageButton({
             </button>
             <InstagramPublishPanel
               album={album}
-              tracks={tracks ?? []}
               anniversaryYears={options?.anniversaryYears}
               images={previews.map((p) => p.file)}
               busy={rendering}

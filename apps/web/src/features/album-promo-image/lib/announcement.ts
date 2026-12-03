@@ -1,28 +1,27 @@
-import type { Album, Track } from '@/entities/album'
+import type { Album } from '@/entities/album'
 import { displayName } from '@/shared/lib/displayName'
-import { albumStats } from './albumStats'
 
 const SITE = 'https://hiphouse.kr'
 
-export interface AnnouncementOptions {
-  // 발매 기념일 게시물이면 몇 주년인지. 없으면 신보 문구로 쓴다.
-  anniversaryYears?: number
-  // 문구에서 멘션할 인스타그램 아이디. 앨범 크레딧 순서대로 넘긴다.
-  mentions?: string[]
+// 연도나 연월만 아는 발매일은 아는 데까지만 적는다.
+function releaseDateLine(date: string | null): string {
+  const [y, m, d] = (date ?? '').split('-')
+  return [y && `${y}년`, m && `${m}월`, d && `${d}일`].filter(Boolean).join(' ')
 }
 
-// 인스타그램 게시글 본문. 곡 수나 재생 시간을 모르면(트랙 동기화 전) 그 항목만 뺀다.
-export function announcementText(album: Album, tracks: Track[], opts: AnnouncementOptions = {}): string {
+function savedHandles(album: Album): string[] {
+  return album.artists.map((a) => a.instagram_username).filter((h): h is string => !!h)
+}
+
+// 인스타그램 게시글 본문. mentions를 안 주면 아티스트에 저장된 아이디를 앨범 크레딧 순서대로 멘션한다.
+export function announcementText(album: Album, mentions: string[] = savedHandles(album)): string {
   const artist = album.artists.map(displayName).join(', ')
-  const { count, minutes } = albumStats(album, tracks)
-  const stats = [count > 0 ? `${count}곡` : '', minutes != null ? `${minutes}분` : ''].filter(Boolean).join(' · ')
-  const mentions = (opts.mentions ?? []).map((m) => `@${m}`).join(' ')
+  const date = releaseDateLine(album.release_date)
 
   return [
-    ...(opts.anniversaryYears ? [`${opts.anniversaryYears}년 전 오늘 발매`] : []),
-    `${artist} – ${displayName(album)}`,
-    ...(stats ? [stats] : []),
-    ...(mentions ? [mentions] : []),
+    `${displayName(album)} - ${artist}`,
+    ...(date ? [date] : []),
+    ...(mentions.length ? [mentions.map((m) => `@${m}`).join(' ')] : []),
     '',
     '힙합 앨범 커뮤니티, 힙집에서 평가를 남겨주세요.',
     `${SITE}/albums/${encodeURIComponent(album.id)}`,
