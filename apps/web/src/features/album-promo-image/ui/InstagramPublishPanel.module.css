@@ -128,7 +128,20 @@
   border-color: var(--fg);
 }
 
+/* 창을 어디까지 내렸든 게시 버튼이 보이도록 창 아래에 붙인다. 여백은 PromoImageButton의 .sheet가 정한 값을 따른다. */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  margin: 0 calc(-1 * var(--sheet-pad)) calc(-1 * var(--sheet-pad));
+  padding: 12px var(--sheet-pad) 16px;
+  border-top: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+  background: var(--bg);
+}
+
 .publish {
+  flex: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;

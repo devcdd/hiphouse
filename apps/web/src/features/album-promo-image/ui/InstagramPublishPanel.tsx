@@ -73,79 +73,82 @@ export function InstagramPublishPanel({
   const unavailable = status.data?.configured === false
 
   return (
-    <section className={styles.panel} aria-label="인스타그램 게시">
-      <p className={styles.heading}>
-        <Send size={16} strokeWidth={2.2} />
-        인스타그램 게시
-      </p>
+    <>
+      <section className={styles.panel} aria-label="인스타그램 게시">
+        <p className={styles.heading}>
+          <Send size={16} strokeWidth={2.2} />
+          인스타그램 게시
+        </p>
 
-      {album.artists.length > 0 && (
-        <ul className={styles.artists}>
-          {album.artists.map((a) => (
-            <li key={a.id} className={styles.artist}>
-              <span className={styles.artistName}>{displayName(a)}</span>
-              <InstagramHandleField
-                artistId={a.id}
-                username={handles[a.id] ?? null}
-                onSaved={(username) => setHandles((prev) => ({ ...prev, [a.id]: username }))}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className={styles.hint}>
-        아이디를 저장한 아티스트는 첫 장에 사람 태그로 붙고 문구에 멘션됩니다. 비공개 계정은 태그할 수 없습니다.
-      </p>
-
-      <div className={styles.captionHead}>
-        <label htmlFor={`ig-caption-${album.id}`} className={styles.label}>
-          문구
-        </label>
-        {draft !== null && (
-          <button type="button" className={styles.reset} onClick={() => setDraft(null)}>
-            <RotateCcw size={13} strokeWidth={2.2} />
-            기본 문구로
-          </button>
+        {album.artists.length > 0 && (
+          <ul className={styles.artists}>
+            {album.artists.map((a) => (
+              <li key={a.id} className={styles.artist}>
+                <span className={styles.artistName}>{displayName(a)}</span>
+                <InstagramHandleField
+                  artistId={a.id}
+                  username={handles[a.id] ?? null}
+                  onSaved={(username) => setHandles((prev) => ({ ...prev, [a.id]: username }))}
+                />
+              </li>
+            ))}
+          </ul>
         )}
-        <span className={tooLong ? `${styles.count} ${styles.over}` : styles.count}>
-          {caption.length}/{INSTAGRAM_CAPTION_MAX}
-        </span>
-      </div>
-      <textarea
-        id={`ig-caption-${album.id}`}
-        className={styles.caption}
-        value={caption}
-        onChange={(e) => setDraft(e.target.value)}
-        rows={8}
-      />
+        <p className={styles.hint}>
+          아이디를 저장한 아티스트는 첫 장에 사람 태그로 붙고 문구에 멘션됩니다. 비공개 계정은 태그할 수 없습니다.
+        </p>
 
-      {posted && (
-        <p className={styles.notice}>
-          {new Date(posted.created_at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}에 이미
-          게시했습니다.
-          {posted.permalink && (
-            <a href={posted.permalink} target="_blank" rel="noreferrer" className={styles.link}>
-              게시물 보기
-            </a>
+        <div className={styles.captionHead}>
+          <label htmlFor={`ig-caption-${album.id}`} className={styles.label}>
+            문구
+          </label>
+          {draft !== null && (
+            <button type="button" className={styles.reset} onClick={() => setDraft(null)}>
+              <RotateCcw size={13} strokeWidth={2.2} />
+              기본 문구로
+            </button>
           )}
-        </p>
-      )}
-      {unavailable && (
-        <p className={styles.notice}>
-          서버에 INSTAGRAM_USER_ID와 INSTAGRAM_ACCESS_TOKEN이 없어서 게시할 수 없습니다.
-        </p>
-      )}
-      {publish.isError && <p className={styles.error}>{publish.error.message}</p>}
+          <span className={tooLong ? `${styles.count} ${styles.over}` : styles.count}>
+            {caption.length}/{INSTAGRAM_CAPTION_MAX}
+          </span>
+        </div>
+        <textarea
+          id={`ig-caption-${album.id}`}
+          className={styles.caption}
+          value={caption}
+          onChange={(e) => setDraft(e.target.value)}
+          rows={8}
+        />
 
-      <button
-        type="button"
-        className={styles.publish}
-        onClick={() => publish.mutate()}
-        disabled={busy || publish.isPending || tooLong || unavailable || !status.data}
-      >
-        {publish.isPending ? <LoaderCircle size={16} className={styles.spin} /> : <Send size={16} strokeWidth={2.4} />}
-        {publish.isPending ? '게시하는 중…' : posted ? '한 번 더 게시' : `인스타그램에 ${images.length}장 게시`}
-      </button>
-    </section>
+        {posted && (
+          <p className={styles.notice}>
+            {new Date(posted.created_at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}에 이미
+            게시했습니다.
+            {posted.permalink && (
+              <a href={posted.permalink} target="_blank" rel="noreferrer" className={styles.link}>
+                게시물 보기
+              </a>
+            )}
+          </p>
+        )}
+        {unavailable && (
+          <p className={styles.notice}>
+            서버에 INSTAGRAM_USER_ID와 INSTAGRAM_ACCESS_TOKEN이 없어서 게시할 수 없습니다.
+          </p>
+        )}
+        {publish.isError && <p className={styles.error}>{publish.error.message}</p>}
+      </section>
+      <div className={styles.bar}>
+        <button
+          type="button"
+          className={styles.publish}
+          onClick={() => publish.mutate()}
+          disabled={busy || publish.isPending || tooLong || unavailable || !status.data}
+        >
+          {publish.isPending ? <LoaderCircle size={16} className={styles.spin} /> : <Send size={16} strokeWidth={2.4} />}
+          {publish.isPending ? '게시하는 중…' : posted ? '한 번 더 게시' : `인스타그램에 ${images.length}장 게시`}
+        </button>
+      </div>
+    </>
   )
 }

@@ -44,17 +44,26 @@
 }
 
 .sheet {
+  --sheet-pad: 20px;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 18px 20px 20px;
+  padding: 0 var(--sheet-pad) var(--sheet-pad);
 }
 
+/* 창 자체가 스크롤되므로 제목 줄을 붙여 두고, 좌우 여백까지 배경으로 덮어 아래 내용이 비치지 않게 한다. */
 .head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin: 0 calc(-1 * var(--sheet-pad));
+  padding: 14px var(--sheet-pad);
+  border-bottom: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+  background: var(--bg);
 }
 
 .title {
