@@ -1,8 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { AlbumCard, AlbumCardSkeleton, useOnThisDay } from '@/entities/album'
-import { useAuth } from '@/entities/session'
-import { PromoImageButton } from '@/features/album-promo-image'
 import styles from './OnThisDay.module.css'
 
 // 접은 날짜를 저장한다. 앨범이 날마다 바뀌니 다음 날에는 다시 펼쳐서 보여 준다.
@@ -42,7 +40,6 @@ export function OnThisDay() {
   const today = new Date()
   const date = localDate(today)
   const { data, isLoading } = useOnThisDay(date)
-  const { isAdmin } = useAuth()
   const [collapsed, setCollapsed] = useState(() => readCollapsed(date))
   const track = useRef<HTMLDivElement>(null)
   const [edge, setEdge] = useState({ start: true, end: false })
@@ -125,12 +122,7 @@ export function OnThisDay() {
                     return (
                       <div key={a.id} className={styles.item}>
                         <span className={styles.tag}>{years}년 전 오늘</span>
-                        <AlbumCard
-                          album={a}
-                          artAction={
-                            isAdmin ? <PromoImageButton album={a} options={{ anniversaryYears: years }} /> : undefined
-                          }
-                        />
+                        <AlbumCard album={a} />
                       </div>
                     )
                   })}

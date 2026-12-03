@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Dices, Download, Flame, LoaderCircle, X } from 'lucide-react'
 import { fetchAlbumTracks, type Album, type Track } from '@/entities/album'
+import { displayName } from '@/shared/lib/displayName'
 import { PROMO_BACKGROUNDS, promoFileName, renderPromoImages, type PromoOptions } from '../lib/renderPromoImage'
 import { FILM_STYLES, randomFilmSeed, type FilmStyle } from '../lib/shrinkWrap'
 import { InstagramPublishPanel } from './InstagramPublishPanel'
@@ -41,8 +42,7 @@ export function PromoImageButton({
 }: {
   album: Album
   options?: PromoOptions
-  // 있으면 앨범아트 위에 얹는 아이콘 대신 이 글자의 버튼으로 그린다.
-  label?: string
+  label: string
 }) {
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -148,10 +148,9 @@ export function PromoImageButton({
     <>
       <button
         type="button"
-        className={label ? styles.textBtn : styles.btn}
+        className={styles.btn}
         onClick={open}
         disabled={busy || !album.image_url}
-        aria-label={label ? undefined : '홍보 이미지 미리보기'}
         title="홍보 이미지 미리보기"
       >
         {busy ? <LoaderCircle size={16} className={styles.spin} /> : <Flame size={16} strokeWidth={2.2} />}
@@ -167,7 +166,9 @@ export function PromoImageButton({
         {previews && (
           <div className={styles.sheet}>
             <div className={styles.head}>
-              <p className={styles.title}>홍보 이미지 {previews.length}장</p>
+              <p className={styles.title}>
+                {displayName(album)} - {album.artists.map(displayName).join(', ')}
+              </p>
               <button type="button" className={styles.close} onClick={close} aria-label="닫기">
                 <X size={18} strokeWidth={2.4} />
               </button>
