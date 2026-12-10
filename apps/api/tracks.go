@@ -82,6 +82,46 @@ func (s *server) listAlbumTracks(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, tracks)
 }
 
+// FeaturedArtist는 앨범 크레딧에는 없고 트랙에만 이름이 올라간 아티스트다.
+// 피처링만 한 아티스트는 artists 테이블에 없을 수 있어서 registered로 구분한다.
+type FeaturedArtist struct {
+	ID                string  `json:"id" db:"id"`
+	Name              string  `json:"name" db:"name"`
+	DisplayName       *string `json:"display_name" db:"display_name"`
+	InstagramUsername *string `json:"instagram_username" db:"instagram_username"`
+	Registered        bool    `json:"registered" db:"registered"`
+}
+
+// GET /albums/{id}/featured-artists — 관리자 전용. 인스타그램 게시에서 피처링 아티스트를 태그하려고 쓴다.
+// 처음 나온 트랙 순서대로 돌려준다.
+func (s *server) listAlbumFeaturedArtists(w http.ResponseWriter, r *http.Request) {
+	rows, err := s.db.Query(r.Context(),
+		`SELECT f.id, f.name, ar.display_name, ar.instagram_username, ar.id IS NOT NULL AS registered
+		 FROM (
+		   SELECT DISTINCT ON (a.value->>'id') a.value->>'id' AS id, a.value->>'name' AS name,
+		          t.disc_number, t.track_number, a.ord
+		   FROM tracks t, jsonb_array_elements(t.artists) WITH ORDINALITY AS a(value, ord)
+		   WHERE t.album_id=$1 AND COALESCE(a.value->>'id', '') <> ''
+		     AND NOT EXISTS (SELECT 1 FROM album_artists aa WHERE aa.album_id=t.album_id AND aa.artist_id=a.value->>'id')
+		   ORDER BY a.value->>'id', t.disc_number, t.track_number, a.ord
+		 ) f
+		 LEFT JOIN artists ar ON ar.id=f.id
+		 ORDER BY f.disc_number, f.track_number, f.ord, f.id`, r.PathValue("id"))
+	if err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	artists, err := pgx.CollectRows(rows, pgx.RowToStructByName[FeaturedArtist])
+	if err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	if artists == nil {
+		artists = []FeaturedArtist{}
+	}
+	writeJSON(w, 200, artists)
+}
+
 // GET /admin/tracks/status — 동기화 진행 현황 (live albums only). "완료"는 트랙과
 // 앨범 메타가 모두 있는 상태 — release_date_precision은 full object에 항상 실려
 // 오므로 NULL이면 아직 메타를 못 받은 앨범이다.

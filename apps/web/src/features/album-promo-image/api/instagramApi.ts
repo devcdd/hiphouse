@@ -19,6 +19,20 @@ export interface InstagramPosts {
 
 export const INSTAGRAM_POSTS_KEY = ['instagram-posts']
 export const INSTAGRAM_CAPTION_MAX = 2200
+export const INSTAGRAM_MAX_TAGS = 20 // 서버 igMaxTags와 같은 값
+
+// Mirrors the Go `FeaturedArtist` struct (apps/api/tracks.go).
+export interface FeaturedArtist {
+  id: string
+  name: string
+  display_name: string | null
+  instagram_username: string | null
+  registered: boolean // artists 테이블에 있어야 아이디를 저장할 수 있다
+}
+
+export function fetchFeaturedArtists(albumId: string): Promise<FeaturedArtist[]> {
+  return apiGet<FeaturedArtist[]>(`/albums/${encodeURIComponent(albumId)}/featured-artists`)
+}
 
 export function fetchInstagramPosts(): Promise<InstagramPosts> {
   return apiGet<InstagramPosts>('/admin/instagram/posts')

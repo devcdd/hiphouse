@@ -7,7 +7,9 @@ import { displayName } from '@/shared/lib/displayName'
 import { useToast } from '@/shared/ui/toast'
 import {
   INSTAGRAM_CAPTION_MAX,
+  INSTAGRAM_MAX_TAGS,
   INSTAGRAM_POSTS_KEY,
+  fetchFeaturedArtists,
   fetchInstagramPosts,
   findInstagramPost,
   publishInstagramPost,
@@ -16,8 +18,12 @@ import { announcementText } from '../lib/announcement'
 import { toJpeg } from '../lib/toJpeg'
 import styles from './InstagramPublishPanel.module.css'
 
-function handlesOf(album: Album): Record<string, string | null> {
-  return Object.fromEntries(album.artists.map((a) => [a.id, a.instagram_username]))
+interface TagCandidate {
+  id: string
+  name: string
+  featured: boolean
+  registered: boolean
+  saved: string | null
 }
 
 // 미리보기에 보이는 이미지를 그대로 인스타그램에 올린다. 누르면 공개 계정에 바로 게시되므로
@@ -38,10 +44,50 @@ export function InstagramPublishPanel({
   const kind = anniversaryYears ? 'anniversary' : 'new'
   const status = useQuery({ queryKey: INSTAGRAM_POSTS_KEY, queryFn: fetchInstagramPosts })
   const posted = findInstagramPost(status.data?.posts, album.id, kind)
+  const featured = useQuery({
+    queryKey: ['album-featured-artists', album.id],
+    queryFn: () => fetchFeaturedArtists(album.id),
+  })
 
-  const [handles, setHandles] = useState(() => handlesOf(album))
-  useEffect(() => setHandles(handlesOf(album)), [album])
-  const tags = album.artists.map((a) => handles[a.id]).filter((h): h is string => !!h)
+  const candidates: TagCandidate[] = [
+    ...album.artists.map((a) => ({
+      id: a.id,
+      name: displayName(a),
+      featured: false,
+      registered: true,
+      saved: a.instagram_username,
+    })),
+    ...(featured.data ?? []).map((a) => ({
+      id: a.id,
+      name: displayName(a),
+      featured: true,
+      registered: a.registered,
+      saved: a.instagram_username,
+    })),
+  ]
+
+  // 저장 직후나 artists 테이블에 없어 이번 게시에만 쓰는 아이디는 응답을 다시 받기 전까지 여기 둔다.
+  const [edited, setEdited] = useState<Record<string, string | null>>({})
+  // 기본은 모두 태그하고, 체크를 푼 아티스트만 기억한다.
+  const [excluded, setExcluded] = useState<Set<string>>(() => new Set())
+  useEffect(() => {
+    setEdited({})
+    setExcluded(new Set())
+  }, [album.id])
+
+  const handleOf = (c: TagCandidate) => (c.id in edited ? edited[c.id] : c.saved)
+  const tags = [
+    ...new Set(
+      candidates.filter((c) => !excluded.has(c.id)).map(handleOf).filter((h): h is string => !!h),
+    ),
+  ]
+  const toggle = (id: string, on: boolean) =>
+    setExcluded((prev) => {
+      const next = new Set(prev)
+      if (on) next.delete(id)
+      else next.add(id)
+      return next
+    })
 
   const suggested = useMemo(
     () => announcementText(album, tags),
@@ -70,6 +116,7 @@ export function InstagramPublishPanel({
   })
 
   const tooLong = caption.length > INSTAGRAM_CAPTION_MAX
+  const tooManyTags = tags.length > INSTAGRAM_MAX_TAGS
   const unavailable = status.data?.configured === false
 
   return (
@@ -80,23 +127,64 @@ export function InstagramPublishPanel({
           인스타그램 게시
         </p>
 
-        {album.artists.length > 0 && (
+        {candidates.length > 0 && (
           <ul className={styles.artists}>
-            {album.artists.map((a) => (
-              <li key={a.id} className={styles.artist}>
-                <span className={styles.artistName}>{displayName(a)}</span>
-                <InstagramHandleField
-                  artistId={a.id}
-                  username={handles[a.id] ?? null}
-                  onSaved={(username) => setHandles((prev) => ({ ...prev, [a.id]: username }))}
-                />
-              </li>
-            ))}
+            {candidates.map((c) => {
+              const handle = handleOf(c)
+              return (
+                <li key={c.id} className={styles.artist}>
+                  <label className={styles.artistName} title={c.name}>
+                    <input
+                      type="checkbox"
+                      className={styles.check}
+                      checked={!!handle && !excluded.has(c.id)}
+                      disabled={!handle}
+                      onChange={(e) => toggle(c.id, e.target.checked)}
+                    />
+                    <span className={styles.nameText}>{c.name}</span>
+                    {c.featured && <span className={styles.badge}>피처링</span>}
+                  </label>
+                  {c.registered ? (
+                    <InstagramHandleField
+                      artistId={c.id}
+                      username={handle ?? null}
+                      onSaved={(username) => setEdited((prev) => ({ ...prev, [c.id]: username }))}
+                    />
+                  ) : (
+                    <label className={styles.onceField}>
+                      <span className={styles.at} aria-hidden>
+                        @
+                      </span>
+                      <input
+                        className={styles.onceInput}
+                        value={handle ?? ''}
+                        onChange={(e) => {
+                          const v = e.target.value.trim().replace(/^@/, '')
+                          setEdited((prev) => ({ ...prev, [c.id]: v || null }))
+                        }}
+                        placeholder="이번 게시에만 쓸 아이디"
+                        aria-label={`${c.name} 인스타그램 아이디`}
+                        title="사이트에 등록되지 않은 아티스트라 아이디를 저장하지 않습니다"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                      />
+                    </label>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         )}
         <p className={styles.hint}>
-          아이디를 저장한 아티스트는 첫 장에 사람 태그로 붙고 문구에 멘션됩니다. 비공개 계정은 태그할 수 없습니다.
+          체크한 아티스트는 첫 장에 사람 태그로 붙고 문구에 멘션됩니다. 비공개 계정은 태그할 수 없습니다.
+          {featured.isError && ' 피처링 아티스트를 불러오지 못했습니다.'}
         </p>
+        {tooManyTags && (
+          <p className={styles.error}>
+            사람 태그는 {INSTAGRAM_MAX_TAGS}명까지 붙일 수 있습니다. 지금 {tags.length}명이 체크돼 있습니다.
+          </p>
+        )}
 
         <div className={styles.captionHead}>
           <label htmlFor={`ig-caption-${album.id}`} className={styles.label}>
@@ -143,7 +231,7 @@ export function InstagramPublishPanel({
           type="button"
           className={styles.publish}
           onClick={() => publish.mutate()}
-          disabled={busy || publish.isPending || tooLong || unavailable || !status.data}
+          disabled={busy || publish.isPending || tooLong || tooManyTags || unavailable || !status.data}
         >
           {publish.isPending ? <LoaderCircle size={16} className={styles.spin} /> : <Send size={16} strokeWidth={2.4} />}
           {publish.isPending ? '게시하는 중…' : posted ? '한 번 더 게시' : `인스타그램에 ${images.length}장 게시`}

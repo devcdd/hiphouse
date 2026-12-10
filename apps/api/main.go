@@ -154,6 +154,7 @@ func main() {
 	// 일반 사용자에겐 Spotify 임베드만 노출한다 — 우리 DB 트랙 목록은 관리자 편집용.
 	mux.HandleFunc("GET /albums/{id}/tracks", s.requireAdmin(s.listAlbumTracks))
 	mux.HandleFunc("PUT /albums/{id}/tracks/{trackId}/display-name", s.requireAdmin(s.updateTrackDisplayName))
+	mux.HandleFunc("GET /albums/{id}/featured-artists", s.requireAdmin(s.listAlbumFeaturedArtists))
 	mux.HandleFunc("PUT /albums/{id}", s.requireAdmin(s.updateAlbum))
 	mux.HandleFunc("PUT /albums/{id}/display-name", s.requireAdmin(s.updateAlbumDisplayName))
 	mux.HandleFunc("PUT /albums/{id}/info", s.requireAdmin(s.updateAlbumInfo))
